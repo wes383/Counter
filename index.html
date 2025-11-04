@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counter</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #counter {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 120px;
+            font-weight: 600;
+        }
+
+        .center-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .center-container>* {
+            pointer-events: auto;
+        }
+
+        #inputDisplay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, calc(-50% - 110px));
+            color: #fff;
+            font-size: 48px;
+            font-weight: 400;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        #inputDisplay.visible {
+            opacity: 1;
+        }
+
+        #resetBtn {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background-color: transparent;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #resetBtn:hover {
+            background-color: #fff;
+            color: #000;
+        }
+
+        #decreaseBtn {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background-color: transparent;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #decreaseBtn:hover {
+            background-color: #fff;
+            color: #000;
+        }
+
+        #decreaseBtn.hidden,
+        #resetBtn.hidden {
+            display: none;
+        }
+
+        .material-icons {
+            font-size: 32px;
+        }
+    </style>
+</head>
+
+<body>
+    <button id="resetBtn" class="hidden">
+        <span class="material-icons">refresh</span>
+    </button>
+    <div class="center-container">
+        <div id="inputDisplay"></div>
+        <div id="counter">0</div>
+    </div>
+    <button id="decreaseBtn" class="hidden">
+        <span class="material-icons">remove</span>
+    </button>
+
+    <script>
+        let count = 0;
+        let inputBuffer = '';
+        const counterElement = document.getElementById('counter');
+        const decreaseBtn = document.getElementById('decreaseBtn');
+        const inputDisplay = document.getElementById('inputDisplay');
+        const resetBtn = document.getElementById('resetBtn');
+
+        document.body.addEventListener('click', (e) => {
+            if (e.target.closest('#decreaseBtn') || e.target.closest('#resetBtn')) {
+                return;
+            }
+            count++;
+            updateCounter();
+        });
+
+        resetBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            count = 0;
+            inputBuffer = '';
+            updateCounter();
+            updateInputDisplay();
+        });
+
+        decreaseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (count > 0) {
+                count--;
+                updateCounter();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.key === ' ') {
+                e.preventDefault();
+                count++;
+                updateCounter();
+                return;
+            }
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (inputBuffer) {
+                    const num = parseInt(inputBuffer);
+                    if (!isNaN(num)) {
+                        count = Math.max(0, count + num);
+                        updateCounter();
+                    }
+                    inputBuffer = '';
+                    updateInputDisplay();
+                }
+                return;
+            }
+
+            if (/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                inputBuffer += e.key;
+                updateInputDisplay();
+            } else if (e.key === '-' && inputBuffer === '') {
+                e.preventDefault();
+                inputBuffer = '-';
+                updateInputDisplay();
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                if (inputBuffer) {
+                    inputBuffer = inputBuffer.slice(0, -1);
+                    updateInputDisplay();
+                } else {
+                    if (count > 0) {
+                        count--;
+                        updateCounter();
+                    }
+                }
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                inputBuffer = '';
+                updateInputDisplay();
+            }
+        });
+
+        function updateInputDisplay() {
+            if (inputBuffer) {
+                const num = parseInt(inputBuffer);
+                if (!isNaN(num)) {
+                    const prefix = num >= 0 ? '+' : '';
+                    const formatted = Math.abs(num) > Number.MAX_SAFE_INTEGER
+                        ? Math.abs(num).toExponential(2)
+                        : Math.abs(num).toLocaleString('en-US');
+                    inputDisplay.textContent = prefix + (num < 0 ? '-' : '') + formatted;
+                } else {
+                    inputDisplay.textContent = inputBuffer;
+                }
+                inputDisplay.classList.add('visible');
+            } else {
+                inputDisplay.textContent = '';
+                inputDisplay.classList.remove('visible');
+            }
+        }
+
+        function formatNumber(num) {
+            if (num > Number.MAX_SAFE_INTEGER) {
+                return num.toExponential(2);
+            }
+            return num.toLocaleString('en-US');
+        }
+
+        function updateCounter() {
+            counterElement.textContent = formatNumber(count);
+            if (count === 0) {
+                decreaseBtn.classList.add('hidden');
+                resetBtn.classList.add('hidden');
+            } else {
+                decreaseBtn.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+            }
+        }
+    </script>
+</body>
+
+</html>
